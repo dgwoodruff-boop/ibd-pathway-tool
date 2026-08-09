@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWL IBD Pathway — Decision Support Tool (Prototype)</title>
+<style>
+:root{
+  --navy:#0f2a43; --navy-2:#173d61; --blue:#1b6ec2; --blue-light:#e8f2fc;
+  --green:#1e8a5f; --green-light:#e6f6ee; --amber:#b9770e; --amber-light:#fdf1de;
+  --red:#b3261e; --red-light:#fdeceb; --ink:#1c2530; --muted:#5b6b7a;
+  --line:#dde5ec; --bg:#f4f7fa; --card:#ffffff; --radius:10px;
+  --tier1:#1e8a5f; --tier2:#1b6ec2; --tier3:#8a5a1e; --tier4:#8a1e5a;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;}
+a{color:var(--blue);}
+.disclaimer{background:var(--red);color:#fff;font-size:13px;padding:8px 16px;text-align:center;position:sticky;top:0;z-index:50;}
+.disclaimer b{text-transform:uppercase;letter-spacing:.03em;}
+header.app{background:var(--navy);color:#fff;padding:18px 24px 0;position:sticky;top:30px;z-index:49;}
+header.app .title-row{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;}
+header.app h1{margin:0;font-size:20px;font-weight:700;}
+header.app .sub{color:#b9cbe0;font-size:12.5px;margin-top:2px;}
+nav.tabs{display:flex;gap:2px;margin-top:14px;overflow-x:auto;}
+nav.tabs button{background:transparent;border:none;color:#c9d9ea;padding:10px 16px;font-size:13.5px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;}
+nav.tabs button:hover{color:#fff;}
+nav.tabs button.active{color:#fff;border-bottom:3px solid var(--blue);background:rgba(255,255,255,0.04);}
+main{max-width:980px;margin:0 auto;padding:22px 18px 70px;}
+.page{display:none;}
+.page.active{display:block;animation:fade .15s ease;}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+h2.page-title{font-size:22px;margin:0 0 4px;color:var(--navy);}
+p.page-desc{color:var(--muted);margin:0 0 20px;font-size:14px;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 2px rgba(15,42,67,0.04);}
+.card h3{margin:0 0 10px;font-size:16px;color:var(--navy-2);}
+.card h4{margin:14px 0 6px;font-size:14px;color:var(--navy-2);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media (max-width:720px){.grid2{grid-template-columns:1fr;}}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:700;letter-spacing:.02em;}
+.badge.blue{background:var(--blue-light);color:var(--blue);}
+.badge.green{background:var(--green-light);color:var(--green);}
+.badge.amber{background:var(--amber-light);color:var(--amber);}
+.badge.red{background:var(--red-light);color:var(--red);}
+.cite{font-size:11.5px;color:var(--muted);font-style:italic;}
+.btn{display:inline-block;background:var(--blue);color:#fff;border:none;padding:9px 16px;border-radius:7px;font-size:13.5px;font-weight:600;cursor:pointer;margin:4px 6px 4px 0;}
+.btn:hover{background:var(--navy-2);}
+.btn.secondary{background:#fff;color:var(--blue);border:1px solid var(--blue);}
+.btn.secondary:hover{background:var(--blue-light);}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);}
+.opt-btn{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-size:14px;color:var(--ink);transition:.1s;}
+.opt-btn:hover{border-color:var(--blue);background:var(--blue-light);}
+.opt-btn .k{font-weight:700;color:var(--blue);margin-right:6px;}
+.check-row{display:flex;align-items:flex-start;gap:9px;padding:7px 0;border-bottom:1px solid #f0f3f6;font-size:14px;}
+.check-row:last-child{border-bottom:none;}
+.check-row input{margin-top:3px;}
+.stepper{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+.stepper span{background:#eef2f6;color:var(--muted);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:600;}
+.stepper span.done{background:var(--green-light);color:var(--green);}
+.stepper span.current{background:var(--blue);color:#fff;}
+.result-box{border-left:5px solid var(--blue);background:var(--blue-light);border-radius:0 8px 8px 0;padding:14px 16px;margin:10px 0;}
+.result-box.warn{border-color:var(--amber);background:var(--amber-light);}
+.result-box.danger{border-color:var(--red);background:var(--red-light);}
+.result-box.ok{border-color:var(--green);background:var(--green-light);}
+.result-box h4{margin:0 0 6px;font-size:15px;}
+table{width:100%;border-collapse:collapse;font-size:13.5px;}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
+th{background:#f7f9fb;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);}
+tr:hover td{background:#fbfcfe;}
+.tier{font-weight:800;}
+.tier1{color:var(--tier1);}.tier2{color:var(--tier2);}.tier3{color:var(--tier3);}.tier4{color:var(--tier4);}
+.subtabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+.subtabs button{background:#fff;border:1px solid var(--line);color:var(--navy-2);padding:8px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;}
+.subtabs button.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+.calc-field{margin-bottom:12px;}
+.calc-field label{display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:var(--navy-2);}
+.calc-field input, .calc-field select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px;}
+.flex-row{display:flex;gap:12px;flex-wrap:wrap;}
+.flex-row .calc-field{flex:1;min-width:160px;}
+.small{font-size:12.5px;color:var(--muted);}
+.pill-list{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
+.pill{background:#eef2f6;border-radius:20px;padding:5px 10px;font-size:12px;color:var(--ink);cursor:pointer;border:1px solid var(--line);}
+.pill.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+footer.app{background:var(--navy);color:#b9cbe0;font-size:12.5px;padding:24px 18px;margin-top:30px;}
+footer.app a{color:#fff;}
+footer.app .foot-wrap{max-width:980px;margin:0 auto;}
+.note-list{font-size:13px;padding-left:18px;}
+.note-list li{margin-bottom:8px;}
+.searchbox{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;margin-bottom:14px;}
+.hidden{display:none !important;}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;}
+.tag-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.tag{font-size:11px;background:#eef2f6;padding:2px 8px;border-radius:10px;color:var(--muted);}
+</style>
+</head>
+<body>
+
+<div class="disclaimer">
+  <b>Prototype / demo only</b> — Not a substitute for clinical judgement or SPC review. Based on SWL IBD Pathway v5.5 (approved 18/02/2026, next review Jan 2027). Verify all doses and eligibility against the source document and current SPCs before use in practice.
+</div>
+
+<header class="app">
+  <div class="title-row">
+    <div>
+      <h1>SWL IBD Pathway — Decision Support</h1>
+      <div class="sub">South West London IBD Medicines Optimisation Clinical Network · Version 5.5</div>
+    </div>
+    <div class="sub" style="text-align:right;">Adults only · Local + NICE guidance</div>
+  </div>
+  <nav class="tabs" id="mainTabs">
+    <button data-page="home" class="active">Overview</button>
+    <button data-page="diagnosis">Diagnosis</button>
+    <button data-page="crohns">Crohn's Disease</button>
+    <button data-page="uc">Ulcerative Colitis</button>
+    <button data-page="calculators">Calculators</button>
+    <button data-page="drugs">Drug Reference</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============ HOME ============ -->
+<section class="page active" id="page-home">
+  <h2 class="page-title">Overview</h2>
+  <p class="page-desc">An interactive companion to the SWL IBD Pathway (v5.5), turning the flowcharts into guided questions and quick-reference calculators.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>🩺 Diagnosis</h3>
+      <p style="font-size:14px;">Walk through the primary-care triage pathway for a patient presenting with lower GI symptoms — red flag screen, blood/faecal calprotectin interpretation, and referral routing.</p>
+      <button class="btn" onclick="goTo('diagnosis')">Start diagnosis wizard →</button>
+    </div>
+    <div class="card">
+      <h3>💊 Treatment algorithms</h3>
+      <p style="font-size:14px;">Step through induction, maintenance, immunomodulator and high-cost drug pathways separately for Crohn's disease and ulcerative colitis.</p>
+      <button class="btn" onclick="goTo('crohns')">Crohn's disease →</button>
+      <button class="btn secondary" onclick="goTo('uc')">Ulcerative colitis →</button>
+    </div>
+    <div class="card">
+      <h3>📐 Calculators</h3>
+      <p style="font-size:14px;">Faecal calprotectin triage, Truelove &amp; Witts / Mayo severity, HBI &amp; CDAI response checks, TPMT-based thiopurine dosing, and JAK inhibitor MHRA risk flags.</p>
+      <button class="btn" onclick="goTo('calculators')">Open calculators →</button>
+    </div>
+    <div class="card">
+      <h3>📋 Drug reference</h3>
+      <p style="font-size:14px;">Searchable table of all high-cost drugs: cost tier, NICE TA number, restrictions, contraindications, cautions, response-assessment timepoints and dose escalation.</p>
+      <button class="btn" onclick="goTo('drugs')">Browse drugs →</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>How to use this tool</h3>
+    <p style="font-size:14px;">Each wizard mirrors a specific page of the source pathway (page numbers are cited throughout, e.g. <span class="cite">p.6</span>). This is a scoping prototype built to test the concept and UX of turning a static flowchart PDF into a guided tool — it has not been clinically validated, does not store any patient data, and every recommendation should be cross-checked against the source PDF and current product SPCs (via <a href="https://www.medicines.org.uk" target="_blank">medicines.org.uk</a>) before being acted on.</p>
+  </div>
+</section>
+
+<!-- ============ DIAGNOSIS ============ -->
+<section class="page" id="page-diagnosis">
+  <h2 class="page-title">Presenting with IBD symptoms</h2>
+  <p class="page-desc cite">Source: p.2, Version 5.5 (References 1–4, with local agreements). Adult patients only — always use clinical judgement.</p>
+  <div class="card">
+    <div id="diagWizard"></div>
+  </div>
+</section>
+
+<!-- ============ CROHN'S ============ -->
+<section class="page" id="page-crohns">
+  <h2 class="page-title">Crohn's Disease Pathway</h2>
+  <p class="page-desc cite">Source: pp.3–8, Version 5.5 (NICE NG129 + local agreements)</p>
+  <div class="subtabs" id="crohnsSubtabs">
+    <button data-sub="cInduction" class="active">1 · Induction &amp; maintenance</button>
+    <button data-sub="cImmuno">2 · Immunomodulators</button>
+    <button data-sub="cBiologics">3 · High-cost drugs</button>
+  </div>
+
+  <div class="subpage" id="sub-cInduction">
+    <div class="card"><div id="crohnsInductionWizard"></div></div>
+    <div class="card">
+      <h3>Severity check — consider biologics? <span class="cite">p.5</span></h3>
+      <p style="font-size:14px;">If disease is severe and active despite conventional treatment, use this check to see whether the patient should route to the high-cost drug pathway.</p>
+      <div id="crohnsSeverityWizardInduction"></div>
+    </div>
+  </div>
+
+  <div class="subpage hidden" id="sub-cImmuno">
+    <div class="card">
+      <h3>When to consider immunomodulators <span class="cite">p.4</span></h3>
+      <p style="font-size:14px;">Entry: adult with Crohn's disease who has had <b>2 or more inflammatory exacerbations in a 12-month period</b>, OR is <b>steroid dependent</b> (dose cannot be tapered).</p>
+      <p style="font-size:14px;">Before starting: vaccination + viral screen; TPMT levels for thiopurines.</p>
+      <ol style="font-size:14px;">
+        <li><b>1st choice:</b> Thiopurines (azathioprine or 6-mercaptopurine) ± allopurinol</li>
+        <li><b>2nd choice:</b> Methotrexate (SC or oral)</li>
+        <li><b>3rd choice:</b> Tioguanine 20–40mg daily (if pancreatitis; subject to SWL formulary approval)</li>
+      </ol>
+      <div class="result-box ok"><h4>Good response at 12–16 weeks (max tolerated dose)?</h4><p style="font-size:13.5px;margin:0;"><b>Yes</b> → maintain treatment; consider shared care after 3 months if stable.<br><b>No</b> → consider clinical trial, high-cost drug alongside immunomodulator (→ Pathway 3), IBD service advice, or alternative treatment/surgery.</p></div>
+    </div>
+    <div class="card">
+      <h3>Thiopurine dose calculator (TPMT-stratified)</h3>
+      <div id="tpmtCalcCrohns"></div>
+    </div>
+  </div>
+
+  <div class="subpage hidden" id="sub-cBiologics">
+    <div class="card"><div id="crohnsSeverityWizard"></div></div>
+    <div class="card hidden" id="crohnsBoxACard">
+      <h3>Pathway 3A — Severe active Crohn's disease: drug selector <span class="cite">p.6</span></h3>
+      <div id="crohnsBoxA"></div>
+    </div>
+    <div class="card hidden" id="crohnsFistulaCard">
+      <h3>Pathway 3B — Active fistulising Crohn's disease <span class="cite">p.8</span></h3>
+      <p style="font-size:14px;"><b>Step 1:</b> Infliximab biosimilar as a planned course of treatment (TA187).</p>
+      <p style="font-size:14px;">Assess response at <b>6 weeks</b>, then at least every 12 months. Continue only if clear evidence of response (HBI decrease &gt;3 points or CDAI decrease &gt;70 points).</p>
+      <div class="result-box"><h4>Treatment failed within 12 months (incl. need for surgery)?</h4><p style="font-size:13.5px;margin:0;"><b>Yes</b> → discontinue high-cost drug (IFR process for alternatives).<br><b>No</b> → reassess at 12 months for ongoing active disease → maintain / consider trial withdrawal if in stable remission, per clinician discretion.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ UC ============ -->
+<section class="page" id="page-uc">
+  <h2 class="page-title">Ulcerative Colitis Pathway</h2>
+  <p class="page-desc cite">Source: pp.9–14, Version 5.5 (NICE NG130 + local agreements)</p>
+  <div class="subtabs" id="ucSubtabs">
+    <button data-sub="uInduction" class="active">1 · Induction &amp; maintenance</button>
+    <button data-sub="uImmuno">2 · Immunomodulators</button>
+    <button data-sub="uBiologics">3 · High-cost drugs</button>
+    <button data-sub="uSevere">3B · Hospitalised severe UC</button>
+  </div>
+
+  <div class="subpage" id="sub-uInduction">
+    <div class="card"><div id="ucInductionWizard"></div></div>
+  </div>
+
+  <div class="subpage hidden" id="sub-uImmuno">
+    <div class="card">
+      <h3>When to consider immunomodulators <span class="cite">p.10</span></h3>
+      <p style="font-size:14px;">Entry: adult with ulcerative colitis, including those hospitalised with an acute exacerbation of severely active disease.</p>
+      <p style="font-size:14px;">Before starting: vaccination + viral screen; TPMT levels for thiopurines.</p>
+      <ol style="font-size:14px;">
+        <li><b>1st choice:</b> Thiopurines (azathioprine or 6-mercaptopurine) ± allopurinol</li>
+        <li><b>2nd choice:</b> Calcineurin inhibitors (tacrolimus)</li>
+        <li><b>3rd choice:</b> Tioguanine 20–40mg daily (if pancreatitis; subject to SWL formulary approval)</li>
+      </ol>
+      <div class="result-box ok"><h4>Good response?</h4><p style="font-size:13.5px;margin:0;"><b>Yes</b> → maintain treatment; consider shared care (thiopurines only) after 3 months if stable.<br><b>No</b> → consider clinical trial, high-cost drug alongside immunomodulator, IBD service advice, or alternative treatment/surgery.</p></div>
+    </div>
+    <div class="card">
+      <h3>Thiopurine dose calculator (TPMT-stratified)</h3>
+      <div id="tpmtCalcUC"></div>
+    </div>
+  </div>
+
+  <div class="subpage hidden" id="sub-uBiologics">
+    <div class="card"><div id="ucSeverityWizard"></div></div>
+    <div class="card hidden" id="ucBoxACard">
+      <h3>Pathway 3A — Moderate-severe UC (outpatient): drug selector <span class="cite">p.12</span></h3>
+      <div id="ucBoxA"></div>
+    </div>
+  </div>
+
+  <div class="subpage hidden" id="sub-uSevere">
+    <div class="card"><div id="ucSevereWizard"></div></div>
+  </div>
+</section>
+
+<!-- ============ CALCULATORS ============ -->
+<section class="page" id="page-calculators">
+  <h2 class="page-title">Calculators</h2>
+  <p class="page-desc">Quick-reference tools extracted from thresholds embedded in the pathway. Not validated clinical instruments — cross-check inputs against standard scoring definitions.</p>
+
+  <div class="card">
+    <h3>1 · Faecal calprotectin / bloods triage <span class="cite">p.2</span></h3>
+    <div id="calcFCP"></div>
+  </div>
+
+  <div class="card">
+    <h3>2 · Truelove &amp; Witts / Mayo severity (ulcerative colitis) <span class="cite">pp.11,14</span></h3>
+    <div id="calcTW"></div>
+  </div>
+
+  <div class="card">
+    <h3>3 · Crohn's response check — Harvey-Bradshaw Index / CDAI <span class="cite">pp.6–7</span></h3>
+    <div id="calcHBI"></div>
+  </div>
+
+  <div class="card">
+    <h3>4 · UC biologic response check — Mayo score <span class="cite">p.13, note 4</span></h3>
+    <div id="calcMayo"></div>
+  </div>
+
+  <div class="card">
+    <h3>5 · JAK inhibitor — MHRA safety risk flag <span class="cite">p.16</span></h3>
+    <div id="calcJAK"></div>
+  </div>
+</section>
+
+<!-- ============ DRUGS ============ -->
+<section class="page" id="page-drugs">
+  <h2 class="page-title">High-Cost Drug Reference</h2>
+  <p class="page-desc cite">Source: pp.6, 12, 15–17. Contraindications/cautions lists are not exhaustive — always check the SPC.</p>
+  <input type="text" class="searchbox" id="drugSearch" placeholder="Search by drug name, disease, TA number, or drug class…">
+  <div class="pill-list" id="drugFilterPills"></div>
+  <div class="card" style="padding:0;overflow-x:auto;">
+    <table id="drugTable">
+      <thead><tr><th>Drug</th><th>Disease</th><th>Tier</th><th>TA</th><th>Restriction</th><th>Response check</th><th>Dose escalation</th></tr></thead>
+      <tbody id="drugTableBody"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Contraindications &amp; cautions by class <span class="cite">p.15</span></h3>
+    <div id="contraindicationsTable"></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="app">
+  <div class="foot-wrap">
+    <p><b>SWL IBD Pathway</b> · Version 5.5 · Approved 18/02/2026 · Next review Jan 2027 (or earlier if indicated). Developed and agreed by the SWL IBD Medicines Optimisation Clinical Network.</p>
+    <p>This tool is a prototype built to explore turning the pathway into an interactive aid. It is <b>not approved for clinical use</b>, has not been validated, and does not replace the source PDF, local Trust protocols, SPCs, or clinical judgement. IFR process applies for treatment outside the commissioned pathway.</p>
+  </div>
+</footer>
+
+<script>
+/* ---------------------------------------------------------------
+   Navigation
+--------------------------------------------------------------- */
+function goTo(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('#mainTabs button').forEach(b=>b.classList.toggle('active', b.dataset.page===page));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.getElementById('mainTabs').addEventListener('click', e=>{
+  if(e.target.tagName==='BUTTON') goTo(e.target.dataset.page);
+});
+function setupSubtabs(navId, subpagePrefix){
+  document.getElementById(navId).addEventListener('click', e=>{
+    if(e.target.tagName!=='BUTTON') return;
+    document.querySelectorAll('#'+navId+' button').forEach(b=>b.classList.remove('active'));
+    e.target.classList.add('active');
+    document.querySelectorAll('[id^="sub-"]').forEach(s=>{
+      if(s.closest('#page-'+subpagePrefix)) s.classList.add('hidden');
+    });
+    document.getElementById('sub-'+e.target.dataset.sub).classList.remove('hidden');
+  });
+}
+setupSubtabs('crohnsSubtabs','crohns');
+setupSubtabs('ucSubtabs','uc');
+
+function goToCrohnsInduction(){
+  goTo('crohns');
+  const btn = document.querySelector('#crohnsSubtabs button[data-sub="cInduction"]');
+  if(btn) btn.click();
+}
+function goToUCInduction(){
+  goTo('uc');
+  const btn = document.querySelector('#ucSubtabs button[data-sub="uInduction"]');
+  if(btn) btn.click();
+}
+
+/* ---------------------------------------------------------------
+   Generic wizard engine
+   steps: {id, title, help, options:[{label,next}], result:{tone,title,body}}
+--------------------------------------------------------------- */
+function Wizard(containerEl, steps, startId){
+  let path = [startId];
+  const byId = id => steps.find(s=>s.id===id);
+
+  function render(){
+    const step = byId(path[path.length-1]);
+    let html = '<div class="stepper">';
+    path.forEach((id,i)=>{
+      const s = byId(id);
+      const crumbLabel = s.crumb || (s.result ? s.result.title : s.title) || '';
+      html += `<span class="${i<path.length-1?'done':'current'}">${i+1}. ${String(crumbLabel).slice(0,24)}</span>`;
+    });
+    html += '</div>';
+
+    if(step.result){
+      const tone = step.result.tone||'';
+      html += `<div class="result-box ${tone}"><h4>${step.result.title}</h4>${step.result.body}</div>`;
+      html += `<button class="btn secondary js-wiz-back">← Back</button> <button class="btn ghost js-wiz-restart">Restart</button>`;
+    } else {
+      html += `<h4 style="margin-top:0;">${step.title}</h4>`;
+      if(step.help) html += `<p class="small">${step.help}</p>`;
+      step.options.forEach((opt,i)=>{
+        html += `<button class="opt-btn" data-idx="${i}"><span class="k">${String.fromCharCode(65+i)}.</span>${opt.label}</button>`;
+      });
+      if(path.length>1) html += `<button class="btn ghost js-wiz-back">← Back</button>`;
+    }
+    containerEl.innerHTML = html;
+
+    containerEl.querySelectorAll('.opt-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const opt = step.options[+btn.dataset.idx];
+        path.push(opt.next);
+        render();
+      });
+    });
+    const backBtn = containerEl.querySelector('.js-wiz-back');
+    if(backBtn) backBtn.addEventListener('click', ()=>{ path.pop(); render(); });
+    const restartBtn = containerEl.querySelector('.js-wiz-restart');
+    if(restartBtn) restartBtn.addEventListener('click', ()=>{ path=[startId]; render(); });
+  }
+  render();
+}
+
+/* ---------------------------------------------------------------
+   1. DIAGNOSIS WIZARD (p.2)
+--------------------------------------------------------------- */
+const ibdContactsTableHTML = `
+<h4 style="margin:12px 0 6px;">IBD contact details for healthcare professionals <span class="cite">p.2</span></h4>
+<table>
+  <thead><tr><th>Site</th><th>IBD helpline</th><th>Switchboard</th><th>E-mail</th></tr></thead>
+  <tbody>
+    <tr><td>Epsom and St. Helier Hospital (Epsom site)</td><td>01372 735363<div class="small">Secretary: 01372 735129</div></td><td>02082962000 <span class="small">(ext:5129)</span></td><td><a href="mailto:esth.cnsgastroegh@nhs.net">esth.cnsgastroegh@nhs.net</a></td></tr>
+    <tr><td>Epsom and St. Helier Hospital (St. Helier site)</td><td>07831 120969</td><td>02082962000 <span class="small">(ext:2340)</span></td><td><a href="mailto:esth.ibdteamsth@nhs.net">esth.ibdteamsth@nhs.net</a></td></tr>
+    <tr><td>Kingston Hospital</td><td>020 8934 2760</td><td>020 8546 7711</td><td><a href="mailto:khft.ibdadviceline@nhs.net">khft.ibdadviceline@nhs.net</a></td></tr>
+    <tr><td>St. George's Hospital</td><td>020 8725 2996</td><td>020 8672 1255</td><td><a href="mailto:ibdadviceline@stgeorges.nhs.uk">ibdadviceline@stgeorges.nhs.uk</a></td></tr>
+    <tr><td>Croydon University Hospital</td><td>020 8401 3000</td><td>020 8401 3000 <span class="small">(ext:4484)</span></td><td><a href="mailto:ch-tr.ibdcuh@nhs.net">ch-tr.ibdcuh@nhs.net</a></td></tr>
+  </tbody>
+</table>`;
+const diagSteps = [
+  {id:'start', crumb:'Known IBD?', title:'Is the patient already known to have IBD?',
+    options:[
+      {label:'Yes — established diagnosis', next:'known'},
+      {label:'No / unclear', next:'redflags'}
+    ]},
+  {id:'known', result:{tone:'ok', title:'Go directly to the relevant treatment pathway',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Go to <a href="#" class="inline-link" onclick="goToCrohnsInduction(); return false;"><b>Crohn\'s Disease</b></a> or <a href="#" class="inline-link" onclick="goToUCInduction(); return false;"><b>Ulcerative Colitis</b></a> → Pathway 1 (Inducing and maintaining remission) for this patient.</p>'}},
+  {id:'redflags', crumb:'Red flags', title:'Does the patient have any Red Flag Indicators?',
+    help:'Unintentional weight loss · rectal bleeding · family history of bowel/ovarian cancer · anaemia · abdominal/rectal mass · nocturnal symptoms · raised inflammatory markers · bloody diarrhoea · systemically unwell (tachycardia, fever, hypotension, nausea/vomiting, abdominal pain).',
+    options:[
+      {label:'Yes, and high suspicion of acute severe IBD', next:'acuteSevere'},
+      {label:'Yes, and high suspicion of cancer', next:'cancerPath'},
+      {label:'No red flags', next:'bloods'}
+    ]},
+  {id:'acuteSevere', result:{tone:'danger', title:'Suspected acute severe IBD',
+    body:'<p style="margin:4px 0;font-size:13.5px;"><b>Discuss with the IBD team</b> without delay — do not wait for routine bloods/FCP.</p>' + ibdContactsTableHTML}},
+  {id:'cancerPath', result:{tone:'danger', title:'Suspected cancer',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Follow the <b>SWL cancer referral pathway</b>. Refer even if the patient does not meet full 2-week-wait criteria, if suspicion remains high.</p>'}},
+  {id:'bloods', crumb:'Bloods/FCP', title:'What do the primary diagnostics show?',
+    help:'Primary work-up: FBC, CRP, coeliac screen, stool MCS, U&Es, bone profile, LFTs, faecal calprotectin (FCP).',
+    options:[
+      {label:'Bloods normal and FCP < 50', next:'ibs1'},
+      {label:'Bloods normal and FCP 50–150', next:'equivocal'},
+      {label:'Bloods abnormal and/or FCP > 150', next:'referIBD'},
+      {label:'FCP rising above 150 on repeat testing', next:'referIBD'}
+    ]},
+  {id:'ibs1', result:{tone:'ok', title:'Manage as IBS',
+    body:'<p style="margin:4px 0;font-size:13.5px;">No indication for an IBD referral pathway change based on current results.</p>'}},
+  {id:'equivocal', result:{tone:'warn', title:'Equivocal — repeat FCP',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Repeat FCP in <b>4 weeks</b> from the first test (equivocal results can be monitored every 4–6 weeks). Consider IBS in the meantime.</p><button class="btn secondary" style="margin-top:8px;" onclick="alert(\'Re-run this wizard once repeat results are back.\')">Repeat result in?</button>'}},
+  {id:'referIBD', result:{tone:'danger', title:'New IBD referral — to be seen within 4 weeks',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Route to <a href="#" class="inline-link" onclick="goToCrohnsInduction(); return false;"><b>Crohn\'s Disease Pathway 1</b></a> or <a href="#" class="inline-link" onclick="goToUCInduction(); return false;"><b>Ulcerative Colitis Pathway 1</b></a> (Inducing and maintaining remission) once diagnosis is confirmed.</p>'}},
+];
+new Wizard(document.getElementById('diagWizard'), diagSteps, 'start');
+
+/* ---------------------------------------------------------------
+   2. CROHN'S INDUCTION/MAINTENANCE WIZARD (p.3)
+--------------------------------------------------------------- */
+const crohnsIndSteps = [
+  {id:'start', crumb:'Scenario', title:'What is the clinical scenario?',
+    options:[
+      {label:'First presentation, or single inflammatory exacerbation in 12 months', next:'induce1'},
+      {label:'Considering maintenance / no active flare', next:'maintain1'},
+      {label:'Post-surgery (ileocolonic resection, no residual disease)', next:'postSurg'}
+    ]},
+  {id:'induce1', crumb:'Induction', title:'Inducing remission — first-line choice',
+    help:'Do not offer azathioprine, 6-mercaptopurine or methotrexate as monotherapy to induce remission.',
+    options:[
+      {label:'Patient can take conventional glucocorticosteroids', next:'steroidMono'},
+      {label:'Patient declines/cannot tolerate/has a contraindication to steroids', next:'budesonide'}
+    ]},
+  {id:'steroidMono', result:{tone:'ok', title:'Monotherapy with conventional glucocorticosteroid',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Prednisolone, methylprednisolone, or IV hydrocortisone.</p><p style="margin:4px 0;font-size:13.5px;">Then assess severity — go to the <b>severity check</b> below to see if biologics should be considered.</p>'}},
+  {id:'budesonide', result:{tone:'ok', title:'Budesonide',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Only for distal-ileal, ileo-caecal or right-sided colonic disease. Explain it is less effective than conventional glucocorticosteroids but may have fewer side effects.<br><b>Do not use</b> for severe presentations or exacerbations.</p>'}},
+  {id:'maintain1', crumb:'Maintenance', title:'Discuss treatment vs no treatment for maintenance',
+    options:[
+      {label:'Patient opts for no treatment', next:'noTreat'},
+      {label:'Patient opts for immunomodulator treatment', next:'immunoMaintain'}
+    ]},
+  {id:'noTreat', result:{tone:'', title:'No treatment — agree follow-up',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Agree a follow-up plan and frequency. Advise on relapse symptoms: unexplained weight loss, abdominal pain, diarrhoea, general ill-health. Emphasise smoking cessation.</p>'}},
+  {id:'immunoMaintain', result:{tone:'', title:'Immunomodulator maintenance',
+    body:'<p style="margin:4px 0;font-size:13.5px;"><b>Do not offer</b> conventional glucocorticosteroids or budesonide for maintenance.<br>Offer colonoscopic surveillance (NICE CG118) and assess fragility fracture risk (NICE CG146).<br>See the <b>Immunomodulators</b> tab for drug choice and dosing.</p>'}},
+  {id:'postSurg', crumb:'Post-surgery', title:'Post-surgery maintenance',
+    options:[
+      {label:'No adverse prognostic factors', next:'postSurgStandard'},
+      {label:'Adverse prognostic factors present (>1 resection, complicated/debilitating disease, ongoing smoking)', next:'postSurgAdverse'},
+      {label:'Residual active disease', next:'induce1'}
+    ]},
+  {id:'postSurgStandard', result:{tone:'ok', title:'Standard post-surgical maintenance',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Consider azathioprine with up to 3 months of metronidazole, or azathioprine alone if metronidazole not tolerated.<br><b>Do not offer</b> biologics or budesonide.</p>'}},
+  {id:'postSurgAdverse', result:{tone:'warn', title:'Consider earlier entry into Pathway 2',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Adverse prognostic factors support earlier consideration of immunomodulator escalation — see the <b>Immunomodulators</b> tab.</p>'}},
+];
+new Wizard(document.getElementById('crohnsInductionWizard'), crohnsIndSteps, 'start');
+
+/* ---------------------------------------------------------------
+   3. CROHN'S SEVERITY / ROUTING WIZARD → Box A selector
+--------------------------------------------------------------- */
+const crohnsSevSteps = [
+  {id:'start', crumb:'Presentation', title:'What is the presentation?',
+    options:[
+      {label:'Severe active Crohn\'s disease', next:'severeCheck'},
+      {label:'Active fistulising Crohn\'s disease', next:'fistulaCheck'}
+    ]},
+  {id:'severeCheck', crumb:'Severity', title:'Does this meet the definition of severe active Crohn\'s disease?',
+    help:'Very poor general health plus one or more of: weight loss, fever, severe abdominal pain, usually >3 diarrhoeal stools/day. Typically corresponds to CDAI > 300 or Harvey-Bradshaw Index > 8–9.',
+    options:[
+      {label:'Yes, meets definition', next:'severeFailed'},
+      {label:'No', next:'notSevere'}
+    ]},
+  {id:'notSevere', result:{tone:'', title:'Optimise conventional treatment first',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Return to Pathway 1 / Pathway 2 (induction, steroids, immunomodulators) before considering high-cost drugs.</p>'}},
+  {id:'severeFailed', crumb:'Failed conventional Rx', title:'Has the disease failed to respond to, or is the patient intolerant of / has contraindications to, conventional therapy (immunomodulators and/or corticosteroids)?',
+    options:[
+      {label:'Yes', next:'severeGo'},
+      {label:'No', next:'notSevere'}
+    ]},
+  {id:'severeGo', result:{tone:'ok', title:'Proceed to Pathway 3A drug selector',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Use the stepwise Box A selector below to choose a high-cost drug.</p><button class="btn" onclick="showCrohnsBoxA()">Open drug selector ↓</button>'}},
+  {id:'fistulaCheck', crumb:'Fistulising', title:'Has the fistulising disease failed to respond to, or is the patient intolerant of / has contraindications to, antibiotics AND drainage AND immunomodulators?',
+    options:[
+      {label:'Yes', next:'fistulaGo'},
+      {label:'No', next:'notSevere'}
+    ]},
+  {id:'fistulaGo', result:{tone:'ok', title:'Proceed to Pathway 3B',
+    body:'<p style="margin:4px 0;font-size:13.5px;">See the Pathway 3B card below for the fistulising Crohn\'s disease algorithm (infliximab).</p><button class="btn" onclick="showCrohnsFistula()">Open Pathway 3B ↓</button>'}},
+];
+new Wizard(document.getElementById('crohnsSeverityWizard'), crohnsSevSteps, 'start');
+new Wizard(document.getElementById('crohnsSeverityWizardInduction'), crohnsSevSteps, 'start');
+function showCrohnsBoxA(){
+  goTo('crohns');
+  const btn = document.querySelector('#crohnsSubtabs button[data-sub="cBiologics"]');
+  if(btn) btn.click();
+  document.getElementById('crohnsBoxACard').classList.remove('hidden');
+  document.getElementById('crohnsFistulaCard').classList.add('hidden');
+  setTimeout(()=>document.getElementById('crohnsBoxACard').scrollIntoView({behavior:'smooth'}), 50);
+}
+function showCrohnsFistula(){
+  goTo('crohns');
+  const btn = document.querySelector('#crohnsSubtabs button[data-sub="cBiologics"]');
+  if(btn) btn.click();
+  document.getElementById('crohnsFistulaCard').classList.remove('hidden');
+  document.getElementById('crohnsBoxACard').classList.add('hidden');
+  setTimeout(()=>document.getElementById('crohnsFistulaCard').scrollIntoView({behavior:'smooth'}), 50);
+}
+
+/* ---------------------------------------------------------------
+   4. UC INDUCTION/MAINTENANCE WIZARD (p.9)
+--------------------------------------------------------------- */
+const ucIndSteps = [
+  {id:'start', crumb:'Scenario', title:'What is the clinical scenario?',
+    options:[
+      {label:'Acute/severe presentation requiring admission', next:'acuteAdmit'},
+      {label:'Mild-to-moderate first presentation or exacerbation — inducing remission', next:'extentInduce'},
+      {label:'Maintaining remission after mild-to-moderate presentation', next:'extentMaintain'}
+    ]},
+  {id:'acuteAdmit', result:{tone:'danger', title:'Admit and assess',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Admit for treatment under gastroenterology and colorectal surgery (± paediatrics / obstetrics-gynaecology as needed). Assess likelihood of needing surgery. Consider oral prednisolone (stop beclomethasone dipropionate).</p><p style="margin:4px 0;font-size:13.5px;">See the <b>3B · Hospitalised severe UC</b> tab for the Truelove &amp; Witts / ciclosporin-infliximab decision.</p>'}},
+  {id:'extentInduce', crumb:'Extent', title:'What is the disease extent?',
+    options:[
+      {label:'Proctitis or proctosigmoiditis', next:'inducePS'},
+      {label:'Left-sided or extensive disease', next:'induceExt'}
+    ]},
+  {id:'inducePS', result:{tone:'ok', title:'Topical ± oral aminosalicylate',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Topical aminosalicylate (daily or intermittent) ± oral aminosalicylate, or oral aminosalicylate alone (less effective).</p><p style="margin:4px 0;font-size:13.5px;"><b>No improvement in 4 weeks, or symptoms worsen</b> → single-episode acute severe UC → see <b>Immunomodulators</b> tab.<br><b>&gt;2 exacerbations/12 months needing steroids, or remission not maintained on aminosalicylates</b> → see <b>High-cost drugs</b> tab.</p>'}},
+  {id:'induceExt', result:{tone:'ok', title:'Oral aminosalicylate (low maintenance dose)',
+    body:'<p style="margin:4px 0;font-size:13.5px;">If inadequate response after 2–4 weeks of oral prednisolone → see <b>Immunomodulators</b> tab.<br>&gt;2 exacerbations/12 months needing steroids, or remission not maintained → see <b>High-cost drugs</b> tab.</p>'}},
+  {id:'extentMaintain', crumb:'Extent', title:'What is the disease extent (maintenance)?',
+    options:[
+      {label:'Proctitis', next:'maintainProctitis'},
+      {label:'Proctosigmoiditis or left-sided', next:'maintainLeft'},
+      {label:'Extensive disease', next:'maintainExt'}
+    ]},
+  {id:'maintainProctitis', result:{tone:'', title:'Proctitis — maintenance ladder',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Topical aminosalicylate → if no remission in 4 weeks, add oral aminosalicylate → if still needed, add time-limited topical/oral corticosteroid (e.g. prednisolone 40mg OD for 8 weeks).<br>If declines topical: oral aminosalicylate alone (less effective) → add corticosteroid course if no remission in 4 weeks.</p>'}},
+  {id:'maintainLeft', result:{tone:'', title:'Proctosigmoiditis / left-sided — maintenance ladder',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Topical aminosalicylate → if no remission in 4 weeks, add high-dose oral aminosalicylate, or switch to high-dose oral + topical corticosteroid (time-limited) → if still needed, stop topical and give oral aminosalicylate + oral corticosteroid course.<br>If declines topical: high-dose oral aminosalicylate alone; add corticosteroid course if no remission in 4 weeks.<br>If intolerant of aminosalicylates: topical or oral corticosteroid course.</p>'}},
+  {id:'maintainExt', result:{tone:'', title:'Extensive disease — maintenance ladder',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Topical aminosalicylate + high-dose oral aminosalicylate → if no remission in 4 weeks, switch to high-dose oral + oral corticosteroid course.<br>If intolerant of aminosalicylates: oral corticosteroid course.</p>'}},
+];
+new Wizard(document.getElementById('ucInductionWizard'), ucIndSteps, 'start');
+
+/* ---------------------------------------------------------------
+   5. UC SEVERITY / ROUTING WIZARD → Box A selector
+--------------------------------------------------------------- */
+const ucSevSteps = [
+  {id:'start', crumb:'Severity', title:'Does the patient need hospitalisation/surgery?',
+    help:'Moderate-severe UC (outpatient, Truelove & Witts): 4–6 bowel movements/day, mild-severe blood, no pyrexia, pulse <90, no anaemia, ESR <30. Roughly Mayo score >6 / Partial Mayo >4.',
+    options:[
+      {label:'No — managed in outpatients', next:'outpatientCheck'},
+      {label:'Yes — hospitalised, acute severe exacerbation', next:'toHospital'}
+    ]},
+  {id:'toHospital', result:{tone:'danger', title:'Go to hospitalised severe UC pathway',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Use the <b>3B · Hospitalised severe UC</b> tab for the Truelove &amp; Witts assessment and ciclosporin/infliximab decision.</p>'}},
+  {id:'outpatientCheck', crumb:'Failed conventional Rx', title:'Inadequate response, intolerant, or contraindications to corticosteroids AND immunomodulators (e.g. azathioprine, 6-MP)?',
+    options:[
+      {label:'Yes', next:'outpatientGo'},
+      {label:'No', next:'optimiseUC'}
+    ]},
+  {id:'optimiseUC', result:{tone:'', title:'Optimise conventional treatment first',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Return to Pathway 1 / Pathway 2 before considering high-cost drugs.</p>'}},
+  {id:'outpatientGo', result:{tone:'ok', title:'Proceed to Pathway 3A drug selector',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Use the stepwise Box A selector below to choose a high-cost drug.</p><button class="btn" onclick="document.getElementById(\'ucBoxACard\').classList.remove(\'hidden\'); document.getElementById(\'ucBoxACard\').scrollIntoView({behavior:\'smooth\'});">Open drug selector ↓</button>'}},
+];
+new Wizard(document.getElementById('ucSeverityWizard'), ucSevSteps, 'start');
+
+/* ---------------------------------------------------------------
+   6. UC HOSPITALISED SEVERE WIZARD (p.14)
+--------------------------------------------------------------- */
+const ucSevereSteps = [
+  {id:'start', crumb:'Definition', title:'Confirm severely active UC requiring hospitalisation',
+    help:'Truelove & Witts: >6 bowel movements/day plus ≥1 of pyrexia >37.8°C, pulse >90, anaemia, ESR >30, PLUS visible blood in stools. Roughly Mayo score >9 / Partial Mayo >6.',
+    options:[
+      {label:'Confirmed — proceed', next:'responding'}
+    ]},
+  {id:'responding', crumb:'Response', title:'Is the patient responding to treatment (IV corticosteroids)?',
+    options:[
+      {label:'Yes, responding', next:'continueIV'},
+      {label:'No / worsening', next:'day3check'}
+    ]},
+  {id:'continueIV', result:{tone:'ok', title:'Continue current management',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Continue IV corticosteroids and standard supportive care; reassess regularly for deterioration.</p>'}},
+  {id:'day3check', crumb:'Day 3 decision', title:'Has the patient received 72 hours of IV corticosteroids, is urgent surgery being considered due to worsening symptoms, AND is ciclosporin contraindicated or clinically inappropriate?',
+    help:'Ciclosporin IV contraindications: hypersensitivity; combination with St John\'s Wort; combination with P-glycoprotein/OATP-transported drugs with serious interaction risk (e.g. bosentan, dabigatran, aliskiren).',
+    options:[
+      {label:'Yes — all criteria met', next:'inflixOption'},
+      {label:'No', next:'surgeryOption'}
+    ]},
+  {id:'inflixOption', result:{tone:'warn', title:'Consider infliximab biosimilar (3 doses, TA163)',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Based on careful individual risk/benefit assessment, or consider infliximab as part of a clinical trial for acute severe UC (TA163).</p>'}},
+  {id:'surgeryOption', result:{tone:'danger', title:'Consider surgery',
+    body:'<p style="margin:4px 0;font-size:13.5px;">Involve the colorectal surgical team urgently.</p>'}},
+];
+new Wizard(document.getElementById('ucSevereWizard'), ucSevereSteps, 'start');
+
+/* ---------------------------------------------------------------
+   BOX A DRUG SELECTORS (Crohn's p.6 & UC p.12)
+--------------------------------------------------------------- */
+const crohnsBoxAData = [
+  {tier:1,name:'Adalimumab biosimilar',ta:'TA187',restriction:'',notes:'3,5',assess:'12 weeks',esc:'40mg/wk × 3mo, or 80mg/2wk × 3mo'},
+  {tier:1,name:'Ustekinumab biosimilar',ta:'TA456',restriction:'',notes:'',assess:'16 weeks',esc:'90mg/8wk × 4mo'},
+  {tier:1,name:'Infliximab biosimilar (SC/IV)',ta:'TA187',restriction:'',notes:'3,5',assess:'6 weeks',esc:'5mg/kg/4–6wk ×3, or 10mg/kg/8wk ×3'},
+  {tier:2,name:'Upadacitinib',ta:'TA905',restriction:'only if TNF-inhibitors contraindicated',notes:'2,5',assess:'24 weeks',esc:'—'},
+  {tier:3,name:'Mirikizumab',ta:'TA1080',restriction:'only if TNF-inhibitors not suitable',notes:'2',assess:'24 weeks',esc:'—'},
+  {tier:4,name:'Risankizumab',ta:'TA888',restriction:'only if TNF-inhibitors not suitable',notes:'2',assess:'clinician discretion',esc:'—'},
+  {tier:4,name:'Guselkumab',ta:'TA1095',restriction:'only if TNF-inhibitors not suitable or already tried',notes:'2',assess:'—',esc:'—'},
+  {tier:4,name:'Vedolizumab (SC/IV)',ta:'TA352',restriction:'only if TNF-inhibitors contraindicated or not tolerated',notes:'2,5',assess:'14 weeks',esc:'300mg/4wk × 3mo (MDT only)'},
+];
+const ucBoxAData = [
+  {tier:1,name:'Adalimumab biosimilar',ta:'TA329',restriction:'',notes:'3',assess:'8 weeks',esc:'40mg/wk × 3mo, or 80mg/2wk × 3mo'},
+  {tier:1,name:'Etrasimod',ta:'TA956',restriction:'',notes:'',assess:'12 weeks',esc:'—'},
+  {tier:1,name:'Filgotinib',ta:'TA792',restriction:'',notes:'',assess:'10 or 22 weeks',esc:'—'},
+  {tier:2,name:'Ozanimod',ta:'TA828',restriction:'',notes:'',assess:'10 weeks',esc:'—'},
+  {tier:2,name:'Ustekinumab biosimilar',ta:'TA633',restriction:'only if TNF-inhibitor not suitable or already tried',notes:'',assess:'16 weeks',esc:'90mg/8wk × 4mo'},
+  {tier:2,name:'Infliximab biosimilar (SC/IV)',ta:'TA329',restriction:'',notes:'3',assess:'14 weeks',esc:'5mg/kg/4–6wk ×3, or 10mg/kg/8wk ×3'},
+  {tier:2,name:'Upadacitinib',ta:'TA856',restriction:'',notes:'',assess:'8 or 16 weeks',esc:'—'},
+  {tier:3,name:'Tofacitinib',ta:'TA547',restriction:'',notes:'',assess:'16 weeks',esc:'10mg BD × 4mo'},
+  {tier:3,name:'Golimumab',ta:'TA329',restriction:'if high BMI and >80kg',notes:'',assess:'14 weeks',esc:'100mg/4wk (<80kg)'},
+  {tier:3,name:'Mirikizumab',ta:'TA925',restriction:'only if TNF-inhibitor not suitable or already tried',notes:'',assess:'12 or 24 weeks',esc:'—'},
+  {tier:4,name:'Guselkumab',ta:'TA1094',restriction:'only if TNF-inhibitor not suitable or already tried',notes:'',assess:'—',esc:'—'},
+  {tier:4,name:'Risankizumab',ta:'TA998',restriction:'only if TNF-inhibitor not suitable or already tried',notes:'',assess:'24 weeks',esc:'—'},
+  {tier:4,name:'Vedolizumab (SC/IV)',ta:'TA342',restriction:'',notes:'',assess:'10 weeks',esc:'300mg/4wk × 3mo (MDT only)'},
+];
+
+function renderBoxASelector(containerId, data, disease){
+  const el = document.getElementById(containerId);
+  let html = `
+    <div class="flex-row">
+      <div class="calc-field">
+        <label>Current treatment step</label>
+        <select id="${containerId}_step">
+          <option value="1">Step 1</option>
+          <option value="2">Step 2</option>
+          <option value="3">Step 3</option>
+          <option value="4">Step 4+ (Multi-Trust MDT required)</option>
+        </select>
+      </div>
+      <div class="calc-field">
+        <label>TNF-alpha inhibitors...</label>
+        <select id="${containerId}_tnf">
+          <option value="suitable">Suitable / not yet tried</option>
+          <option value="contra">Contraindicated / not tolerated</option>
+          <option value="tried">Already tried and failed</option>
+        </select>
+      </div>
+    </div>
+    <p class="small">Drugs are listed cheapest-first within tier (£ = lowest). Select a <b>different drug class</b> at each step (note 8). One option per step; NICE TA order of preference applies where stated.</p>
+    <div id="${containerId}_results"></div>
+    <h4>Response-assessment notes</h4>
+    <ul class="note-list">
+      <li><b>Note 4 — response check:</b> continue only with clear evidence of response — ${disease==='crohns' ? 'Harvey-Bradshaw Index decrease &gt;3 points or CDAI decrease &gt;70 points' : 'Full Mayo score decrease &gt;3 pts &amp; ≥30% (or Partial Mayo decrease &gt;2 pts &amp; ≥25%) AND rectal bleeding sub-score decrease ≥1 or absolute 0/1'} — at drug-specific timepoint, then ≥12-monthly.</li>
+      <li><b>Note 1 — adverse event/new contraindication:</b> may switch to an alternative in the same step (steps 1–3 only) if responding or response not yet assessed.</li>
+      <li><b>Note 3 — TNF switch:</b> one switch permitted within the TNF-alpha inhibitor class (steps 1–3 only) for primary/secondary failure.</li>
+      <li><b>Note 9 — IFR:</b> treatment outside this pathway requires an Individual Funding Request.</li>
+    </ul>`;
+  el.innerHTML = html;
+
+  function update(){
+    const step = document.getElementById(containerId+'_step').value;
+    const tnf = document.getElementById(containerId+'_tnf').value;
+    let filtered = data.filter(d=>{
+      const isTNFrestricted = /TNF-inhibitor/i.test(d.restriction);
+      if(!isTNFrestricted) return true;
+      if(tnf==='contra' || tnf==='tried') return true; // eligible when TNF unsuitable
+      return false; // restricted drugs need TNF-unsuitable status
+    });
+    // if TNF suitable/untried, primary options are the TNF-inhibitors themselves + non-restricted drugs
+    if(tnf==='suitable'){
+      filtered = data.filter(d=>!/TNF-inhibitor/i.test(d.restriction));
+    }
+    filtered = filtered.sort((a,b)=>a.tier-b.tier);
+    let rows = filtered.map(d=>`
+      <tr>
+        <td><b>${d.name}</b>${d.restriction?`<div class="small">${d.restriction}</div>`:''}</td>
+        <td class="tier tier${d.tier}">${'£'.repeat(d.tier)}</td>
+        <td>${d.ta}</td>
+        <td>${d.assess}</td>
+        <td>${d.esc}</td>
+      </tr>`).join('');
+    document.getElementById(containerId+'_results').innerHTML = `
+      <div class="result-box"><h4>Eligible options — Step ${step}</h4>
+      <table><thead><tr><th>Drug</th><th>Cost tier</th><th>NICE TA</th><th>Response check at</th><th>Dose escalation (2° failure)</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5">No eligible drugs with current filters.</td></tr>'}</tbody></table>
+      ${step==='4' ? '<p class="small" style="margin-top:8px;"><b>Step 4+ requires Multi-Trust MDT discussion</b> before proceeding.</p>' : ''}
+      </div>`;
+  }
+  document.getElementById(containerId+'_step').addEventListener('change', update);
+  document.getElementById(containerId+'_tnf').addEventListener('change', update);
+  update();
+}
+renderBoxASelector('crohnsBoxA', crohnsBoxAData, 'crohns');
+renderBoxASelector('ucBoxA', ucBoxAData, 'uc');
+
+/* ---------------------------------------------------------------
+   TPMT / thiopurine dosing calculators
+--------------------------------------------------------------- */
+function renderTPMTCalc(containerId){
+  const el = document.getElementById(containerId);
+  el.innerHTML = `
+    <div class="flex-row">
+      <div class="calc-field"><label>Body weight (kg)</label><input type="number" id="${containerId}_wt" placeholder="e.g. 70" min="1"></div>
+      <div class="calc-field"><label>TPMT activity</label>
+        <select id="${containerId}_tpmt">
+          <option value="normal">Normal (wild type)</option>
+          <option value="intermediate">Intermediate (heterozygous)</option>
+          <option value="low">Low / no activity (homozygous)</option>
+        </select>
+      </div>
+      <div class="calc-field"><label>Drug</label>
+        <select id="${containerId}_drug">
+          <option value="aza">Azathioprine (full dose)</option>
+          <option value="azaAllo">Low-dose azathioprine + allopurinol 100mg OD</option>
+          <option value="mp">6-mercaptopurine (full dose)</option>
+          <option value="mpAllo">Low-dose 6-mercaptopurine + allopurinol 100mg OD</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" id="${containerId}_go">Calculate</button>
+    <div id="${containerId}_out" style="margin-top:10px;"></div>`;
+
+  const ranges = {
+    aza:      {normal:[2.0,2.5], intermediate:[1.0,1.25], low:null},
+    azaAllo:  {normal:[0.50,0.625,1.0,1.25], intermediate:[0.25,0.313,0.5,0.625], low:null},
+    mp:       {normal:[1.0,1.5], intermediate:[0.5,0.75], low:null},
+    mpAllo:   {normal:[0.25,0.375,0.5,0.75], intermediate:[0.125,0.188,0.25,0.375], low:null},
+  };
+  document.getElementById(containerId+'_go').addEventListener('click', ()=>{
+    const wt = parseFloat(document.getElementById(containerId+'_wt').value);
+    const tpmt = document.getElementById(containerId+'_tpmt').value;
+    const drug = document.getElementById(containerId+'_drug').value;
+    const out = document.getElementById(containerId+'_out');
+    if(!wt || wt<=0){ out.innerHTML = '<div class="result-box warn">Enter a valid weight.</div>'; return; }
+    if(tpmt==='low'){
+      out.innerHTML = '<div class="result-box danger"><h4>Not recommended</h4><p style="margin:4px 0;font-size:13.5px;">Thiopurines are not recommended in patients with low/no TPMT activity (homozygous). Consider alternative immunomodulator (methotrexate/tacrolimus) or specialist advice.</p></div>';
+      return;
+    }
+    const r = ranges[drug][tpmt];
+    let body;
+    if(r.length===2){
+      body = `${(r[0]*wt).toFixed(0)}–${(r[1]*wt).toFixed(0)} mg/day <span class="small">(${r[0]}–${r[1]} mg/kg)</span>`;
+    } else {
+      body = `Initially ${(r[0]*wt).toFixed(0)}–${(r[1]*wt).toFixed(0)} mg/day <span class="small">(${r[0]}–${r[1]} mg/kg)</span>, up to ${(r[2]*wt).toFixed(0)}–${(r[3]*wt).toFixed(0)} mg/day <span class="small">(${r[2]}–${r[3]} mg/kg)</span>`;
+    }
+    out.innerHTML = `<div class="result-box ok"><h4>Estimated dose range</h4><p style="margin:4px 0;font-size:15px;font-weight:700;">${body}</p><p class="small" style="margin:4px 0;">All thiopurine use is unlicensed for IBD. Round to a practical, available tablet strength and titrate against FBC/LFT monitoring.</p></div>`;
+  });
+}
+renderTPMTCalc('tpmtCalcCrohns');
+renderTPMTCalc('tpmtCalcUC');
+
+/* ---------------------------------------------------------------
+   CALCULATORS PAGE
+--------------------------------------------------------------- */
+// 1. FCP triage
+document.getElementById('calcFCP').innerHTML = `
+  <div class="flex-row">
+    <div class="calc-field"><label>Bloods (FBC/CRP/U&E/LFT/bone profile/coeliac screen)</label>
+      <select id="fcp_bloods"><option value="normal">Normal</option><option value="abnormal">Abnormal</option></select></div>
+    <div class="calc-field"><label>Faecal calprotectin (µg/g)</label><input type="number" id="fcp_val" placeholder="e.g. 120" min="0"></div>
+  </div>
+  <button class="btn" onclick="calcFCPRun()">Check</button>
+  <div id="fcp_out" style="margin-top:10px;"></div>`;
+function calcFCPRun(){
+  const bloods = document.getElementById('fcp_bloods').value;
+  const val = parseFloat(document.getElementById('fcp_val').value);
+  const out = document.getElementById('fcp_out');
+  if(isNaN(val)){ out.innerHTML='<div class="result-box warn">Enter an FCP value.</div>'; return; }
+  if(bloods==='abnormal' || val>150){
+    out.innerHTML = '<div class="result-box danger"><h4>New IBD referral</h4><p style="margin:4px 0;font-size:13.5px;">To be seen within 4 weeks.</p></div>';
+  } else if(val>=50){
+    out.innerHTML = '<div class="result-box warn"><h4>Equivocal</h4><p style="margin:4px 0;font-size:13.5px;">Repeat FCP in 4 weeks (or every 4–6 weeks). Consider IBS in the meantime.</p></div>';
+  } else {
+    out.innerHTML = '<div class="result-box ok"><h4>Manage as IBS</h4><p style="margin:4px 0;font-size:13.5px;">Bloods normal and FCP &lt;50.</p></div>';
+  }
+}
+
+// 2. Truelove & Witts / Mayo
+document.getElementById('calcTW').innerHTML = `
+  <div class="grid2">
+    <div>
+      <div class="check-row"><input type="checkbox" id="tw_bm"><label for="tw_bm">Bowel movements &gt;6/day</label></div>
+      <div class="check-row"><input type="checkbox" id="tw_blood"><label for="tw_blood">Visible blood in stools</label></div>
+      <div class="check-row"><input type="checkbox" id="tw_temp"><label for="tw_temp">Pyrexia &gt;37.8°C</label></div>
+    </div>
+    <div>
+      <div class="check-row"><input type="checkbox" id="tw_pulse"><label for="tw_pulse">Pulse &gt;90 bpm</label></div>
+      <div class="check-row"><input type="checkbox" id="tw_anaemia"><label for="tw_anaemia">Anaemia</label></div>
+      <div class="check-row"><input type="checkbox" id="tw_esr"><label for="tw_esr">ESR &gt;30 mm/hr</label></div>
+    </div>
+  </div>
+  <button class="btn" onclick="calcTWRun()">Classify severity</button>
+  <div id="tw_out" style="margin-top:10px;"></div>`;
+function calcTWRun(){
+  const bm = document.getElementById('tw_bm').checked;
+  const blood = document.getElementById('tw_blood').checked;
+  const systemic = ['tw_temp','tw_pulse','tw_anaemia','tw_esr'].filter(id=>document.getElementById(id).checked).length;
+  const out = document.getElementById('tw_out');
+  if(bm && blood && systemic>=1){
+    out.innerHTML = '<div class="result-box danger"><h4>Severely active UC — hospitalise</h4><p style="margin:4px 0;font-size:13.5px;">&gt;6 bowel movements/day + visible blood + ≥1 systemic feature. Roughly Mayo score &gt;9 / Partial Mayo &gt;6. Requires hospitalisation and urgent surgical consideration — see <b>3B · Hospitalised severe UC</b> tab.</p></div>';
+  } else if(bm || blood || systemic>=1){
+    out.innerHTML = '<div class="result-box warn"><h4>Moderately-severely active UC (outpatient)</h4><p style="margin:4px 0;font-size:13.5px;">4–6 bowel movements, mild-severe blood, no pyrexia, pulse &lt;90, no anaemia, ESR &lt;30 → Mayo score &gt;6 / Partial Mayo &gt;4. Manage per Pathway 3A unless features worsen.</p></div>';
+  } else {
+    out.innerHTML = '<div class="result-box ok"><h4>Mild disease</h4><p style="margin:4px 0;font-size:13.5px;">Does not meet moderate-severe or severe criteria. Manage per Pathway 1 induction/maintenance ladder.</p></div>';
+  }
+}
+
+// 3. HBI / CDAI response check
+document.getElementById('calcHBI').innerHTML = `
+  <div class="flex-row">
+    <div class="calc-field"><label>Score type</label><select id="hbi_type"><option value="hbi">Harvey-Bradshaw Index (HBI)</option><option value="cdai">CDAI</option></select></div>
+    <div class="calc-field"><label>Baseline score</label><input type="number" id="hbi_base"></div>
+    <div class="calc-field"><label>Current score</label><input type="number" id="hbi_now"></div>
+  </div>
+  <button class="btn" onclick="calcHBIRun()">Check response</button>
+  <div id="hbi_out" style="margin-top:10px;"></div>`;
+function calcHBIRun(){
+  const type = document.getElementById('hbi_type').value;
+  const base = parseFloat(document.getElementById('hbi_base').value);
+  const now = parseFloat(document.getElementById('hbi_now').value);
+  const out = document.getElementById('hbi_out');
+  if(isNaN(base)||isNaN(now)){ out.innerHTML='<div class="result-box warn">Enter both scores.</div>'; return; }
+  const delta = base-now;
+  const threshold = type==='hbi' ? 3 : 70;
+  const label = type==='hbi' ? 'HBI points' : 'CDAI points';
+  if(delta>threshold){
+    out.innerHTML = `<div class="result-box ok"><h4>Adequate response</h4><p style="margin:4px 0;font-size:13.5px;">Decrease of ${delta} ${label} exceeds the ${threshold}-point threshold — continue treatment per notes 4/6, reassess ≥12-monthly.</p></div>`;
+  } else {
+    out.innerHTML = `<div class="result-box danger"><h4>Inadequate response</h4><p style="margin:4px 0;font-size:13.5px;">Decrease of ${delta} ${label} does not meet the &gt;${threshold}-point threshold. Consider treatment failure — move to next step or discontinue per pathway.</p></div>`;
+  }
+}
+
+// 4. Mayo response check
+document.getElementById('calcMayo').innerHTML = `
+  <div class="flex-row">
+    <div class="calc-field"><label>Score type</label><select id="mayo_type"><option value="full">Full Mayo (0–12)</option><option value="partial">Partial Mayo (0–9)</option></select></div>
+    <div class="calc-field"><label>Baseline score</label><input type="number" id="mayo_base"></div>
+    <div class="calc-field"><label>Current score</label><input type="number" id="mayo_now"></div>
+  </div>
+  <div class="flex-row">
+    <div class="calc-field"><label>Baseline rectal bleeding sub-score (0–3)</label><input type="number" id="mayo_rbbase" min="0" max="3"></div>
+    <div class="calc-field"><label>Current rectal bleeding sub-score (0–3)</label><input type="number" id="mayo_rbnow" min="0" max="3"></div>
+  </div>
+  <button class="btn" onclick="calcMayoRun()">Check response</button>
+  <div id="mayo_out" style="margin-top:10px;"></div>`;
+function calcMayoRun(){
+  const type = document.getElementById('mayo_type').value;
+  const base = parseFloat(document.getElementById('mayo_base').value);
+  const now = parseFloat(document.getElementById('mayo_now').value);
+  const rbBase = parseFloat(document.getElementById('mayo_rbbase').value);
+  const rbNow = parseFloat(document.getElementById('mayo_rbnow').value);
+  const out = document.getElementById('mayo_out');
+  if([base,now,rbBase,rbNow].some(isNaN)){ out.innerHTML='<div class="result-box warn">Enter all four values.</div>'; return; }
+  const delta = base-now;
+  const pctDrop = base>0 ? (delta/base*100) : 0;
+  const scoreOK = type==='full' ? (delta>3 && pctDrop>=30) : (delta>2 && pctDrop>=25);
+  const rbOK = (rbBase-rbNow>=1) || (rbNow<=1);
+  const overall = scoreOK && rbOK;
+  out.innerHTML = `<div class="result-box ${overall?'ok':'danger'}"><h4>${overall?'Adequate response':'Inadequate response'}</h4>
+    <p style="margin:4px 0;font-size:13.5px;">Score change: ${delta} pts (${pctDrop.toFixed(0)}%) — ${scoreOK?'meets':'does not meet'} threshold (${type==='full'?'>3 pts & ≥30%':'>2 pts & ≥25%'}).<br>
+    Rectal bleeding sub-score: ${rbBase}→${rbNow} — ${rbOK?'meets':'does not meet'} threshold (decrease ≥1, or absolute 0/1).</p></div>`;
+}
+
+// 5. JAK inhibitor risk flag
+document.getElementById('calcJAK').innerHTML = `
+  <p style="font-size:13.5px;">JAK inhibitors (tofacitinib, upadacitinib, filgotinib) should <b>not be used unless no suitable alternative</b> if any apply (MHRA, 26 Apr 2023):</p>
+  <div class="check-row"><input type="checkbox" id="jak_age"><label for="jak_age">Age ≥65 years</label></div>
+  <div class="check-row"><input type="checkbox" id="jak_smoke"><label for="jak_smoke">Current or past smoker</label></div>
+  <div class="check-row"><input type="checkbox" id="jak_cv"><label for="jak_cv">Other cardiovascular disease / malignancy risk factors</label></div>
+  <div class="check-row"><input type="checkbox" id="jak_vte"><label for="jak_vte">Risk factors for VTE</label></div>
+  <button class="btn" onclick="calcJAKRun()">Check</button>
+  <div id="jak_out" style="margin-top:10px;"></div>`;
+function calcJAKRun(){
+  const flags = ['jak_age','jak_smoke','jak_cv','jak_vte'].filter(id=>document.getElementById(id).checked);
+  const out = document.getElementById('jak_out');
+  if(flags.length>0){
+    out.innerHTML = `<div class="result-box danger"><h4>Caution flagged (${flags.length} risk factor${flags.length>1?'s':''})</h4><p style="margin:4px 0;font-size:13.5px;">Avoid JAK inhibitors unless no suitable alternative exists. If already on a JAK inhibitor for this reason, a switch to an alternative within the <b>same treatment step</b> is permitted under the SWL MHRA-response agreement (does not apply to primary/secondary treatment failure — those patients move to the next step as usual). Discuss risks with the patient, arrange periodic skin checks, and report via the Yellow Card scheme.</p></div>`;
+  } else {
+    out.innerHTML = '<div class="result-box ok"><h4>No MHRA risk flags identified</h4><p style="margin:4px 0;font-size:13.5px;">Still use JAK inhibitors with caution per SPC; monitor routinely for infection, VTE, and skin changes.</p></div>';
+  }
+}
+
+/* ---------------------------------------------------------------
+   DRUG REFERENCE TABLE
+--------------------------------------------------------------- */
+const allDrugs = [
+  ...crohnsBoxAData.map(d=>({...d, disease:"Crohn's"})),
+  ...ucBoxAData.map(d=>({...d, disease:'Ulcerative colitis'})),
+];
+function tierStr(t){return '£'.repeat(t);}
+function renderDrugTable(filter){
+  const body = document.getElementById('drugTableBody');
+  const f = (filter||'').toLowerCase();
+  const rows = allDrugs.filter(d => !f || [d.name,d.disease,d.ta,d.restriction].join(' ').toLowerCase().includes(f));
+  body.innerHTML = rows.map(d=>`
+    <tr>
+      <td><b>${d.name}</b></td>
+      <td>${d.disease}</td>
+      <td class="tier tier${d.tier}">${tierStr(d.tier)}</td>
+      <td>${d.ta}</td>
+      <td>${d.restriction||'—'}</td>
+      <td>${d.assess}</td>
+      <td>${d.esc}</td>
+    </tr>`).join('') || '<tr><td colspan="7">No matches.</td></tr>';
+}
+renderDrugTable('');
+document.getElementById('drugSearch').addEventListener('input', e=>renderDrugTable(e.target.value));
+const pills = ["Crohn's","Ulcerative colitis","TNF","JAK","IL-23","Vedolizumab"];
+document.getElementById('drugFilterPills').innerHTML = pills.map(p=>`<span class="pill" data-p="${p}">${p}</span>`).join('');
+document.getElementById('drugFilterPills').addEventListener('click', e=>{
+  if(!e.target.classList.contains('pill')) return;
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+  e.target.classList.add('active');
+  document.getElementById('drugSearch').value = e.target.dataset.p;
+  renderDrugTable(e.target.dataset.p);
+});
+
+const contraTable = [
+  {cls:'TNF-alpha inhibitors', drugs:'Adalimumab biosimilar SC; Infliximab IV/SC; Golimumab SC', contra:'Hypersensitivity; active TB and other severe/opportunistic infections; moderate-severe heart failure (NYHA III/IV)', caution:'Infections (impaired lung function); hepatitis B reactivation; demyelinating disease; lymphoma/skin cancer risk; mild heart failure (NYHA I/II); lupus-like reactions; infusion reactions (infliximab)'},
+  {cls:'IL-12/23 inhibitor', drugs:'Ustekinumab SC', contra:'Hypersensitivity; active severe infections (e.g. TB); chronic/recurrent infections', caution:'Serious infection risk (e.g. TB); malignancy risk; hepatic enzyme elevation; skin cancer; lupus-related conditions; age >65'},
+  {cls:'IL-23 inhibitor', drugs:'Risankizumab IV/SC; Mirikizumab SC; Guselkumab SC', contra:'Hypersensitivity; active severe infections (TB, sepsis, CMV, listeriosis, PML)', caution:'Malignancy risk increased in IBD; effects on systemic immune function not fully known'},
+  {cls:'α4β7 integrin inhibitor', drugs:'Vedolizumab IV/SC', contra:'Active severe/opportunistic infections (as above)', caution:'As above'},
+  {cls:'JAK inhibitors', drugs:'Tofacitinib PO; Filgotinib PO; Upadacitinib PO', contra:'Hypersensitivity; active TB/serious/opportunistic infections; severe hepatic impairment (tofacitinib/upadacitinib); pregnancy/lactation', caution:'MHRA alert (see Calculators tab); serious infection/TB; viral reactivation; DVT/PE; malignancy; skin cancer; lab monitoring; MACE; age ≥65'},
+  {cls:'S1P receptor modulators', drugs:'Ozanimod PO; Etrasimod PO', contra:'Hypersensitivity; immunodeficiency; recent MI/stroke/TIA/decompensated HF; 2°/3° AV block; severe active infection; active malignancy; severe hepatic impairment; pregnancy', caution:'Opportunistic infection/malignancy risk; live vaccines; macular oedema; PRES; hypertension; severe respiratory disease'},
+];
+document.getElementById('contraindicationsTable').innerHTML = `
+  <table><thead><tr><th>Drug class</th><th>Drugs</th><th>Contraindications</th><th>Cautions</th></tr></thead>
+  <tbody>${contraTable.map(r=>`<tr><td><b>${r.cls}</b></td><td>${r.drugs}</td><td>${r.contra}</td><td>${r.caution}</td></tr>`).join('')}</tbody></table>
+  <p class="small" style="margin-top:8px;">Not exhaustive — always check the current SPC via <a href="https://www.medicines.org.uk" target="_blank">medicines.org.uk</a>.</p>`;
+
+</script>
+</body>
+</html>
